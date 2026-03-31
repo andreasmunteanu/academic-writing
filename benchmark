@@ -1,0 +1,402 @@
+#include <iostream>
+#include <vector>
+#include <cstdlib>
+#include <ctime>
+#include <chrono>
+#include <string>
+#include <algorithm> 
+#include <iomanip> 
+
+using namespace std;
+
+
+
+template <typename T>
+void printArray(const vector<T>& arr) {
+    for (const T& item : arr) {
+        cout << item << " ";
+    }
+    cout << endl;
+}
+
+string getAlgorithmName(int choice) {
+    switch (choice) {
+        case 1: return "Bubble Sort";
+        case 2: return "Selection Sort";
+        case 3: return "Insertion Sort";
+        case 4: return "Merge Sort";
+        case 5: return "Quick Sort";
+        case 6: return "Heap Sort";
+        default: return "Unknown";
+    }
+}
+
+
+
+template <typename T>
+vector<T> generateRandomArray(int size);
+
+
+template <>
+vector<int> generateRandomArray<int>(int size) {
+    vector<int> arr(size);
+    for (int i = 0; i < size; i++) {
+        arr[i] = rand() % 10000; 
+    }
+    return arr;
+}
+
+
+template <>
+vector<float> generateRandomArray<float>(int size) {
+    vector<float> arr(size);
+    for (int i = 0; i < size; i++) {
+        arr[i] = static_cast<float>(rand()) / (static_cast<float>(RAND_MAX) / 1000.0f);
+    }
+    return arr;
+}
+
+
+string generateRandomString(int length) {
+    const string chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    string result;
+    for (int i = 0; i < length; ++i) {
+        result += chars[rand() % chars.length()];
+    }
+    return result;
+}
+
+
+template <>
+vector<string> generateRandomArray<string>(int size) {
+    vector<string> arr(size);
+    for (int i = 0; i < size; i++) {
+        arr[i] = generateRandomString(rand() % 4 + 3); 
+    }
+    return arr;
+}
+
+
+template <typename T>
+void bubbleSort(vector<T>& arr) {
+    int n = arr.size();
+    for (int i = 0; i < n - 1; i++) {
+        bool swapped = false;
+        for (int j = 0; j < n - i - 1; j++) {
+            if (arr[j] > arr[j + 1]) {
+                swap(arr[j], arr[j + 1]);
+                swapped = true;
+            }
+        }
+        if (!swapped) break;
+    }
+}
+
+
+template <typename T>
+void selectionSort(vector<T>& arr) {
+    int n = arr.size();
+    for (int i = 0; i < n - 1; i++) {
+        int minIdx = i;
+        for (int j = i + 1; j < n; j++) {
+            if (arr[j] < arr[minIdx]) {
+                minIdx = j;
+            }
+        }
+        swap(arr[i], arr[minIdx]);
+    }
+}
+
+
+template <typename T>
+void insertionSort(vector<T>& arr) {
+    int n = arr.size();
+    for (int i = 1; i < n; i++) {
+        T key = arr[i];
+        int j = i - 1;
+        while (j >= 0 && arr[j] > key) {
+            arr[j + 1] = arr[j];
+            j = j - 1;
+        }
+        arr[j + 1] = key;
+    }
+}
+
+
+template <typename T>
+void merge(vector<T>& arr, int left, int mid, int right) {
+    int n1 = mid - left + 1;
+    int n2 = right - mid;
+    vector<T> L(n1), R(n2);
+
+    for (int i = 0; i < n1; i++) L[i] = arr[left + i];
+    for (int j = 0; j < n2; j++) R[j] = arr[mid + 1 + j];
+
+    int i = 0, j = 0, k = left;
+    while (i < n1 && j < n2) {
+        if (L[i] <= R[j]) {
+            arr[k] = L[i];
+            i++;
+        } else {
+            arr[k] = R[j];
+            j++;
+        }
+        k++;
+    }
+    while (i < n1) { arr[k] = L[i]; i++; k++; }
+    while (j < n2) { arr[k] = R[j]; j++; k++; }
+}
+
+template <typename T>
+void mergeSort(vector<T>& arr, int left, int right) {
+    if (left < right) {
+        int mid = left + (right - left) / 2;
+        mergeSort(arr, left, mid);
+        mergeSort(arr, mid + 1, right);
+        merge(arr, left, mid, right);
+    }
+}
+
+template <typename T>
+void callMergeSort(vector<T>& arr) {
+    if (!arr.empty()) {
+        mergeSort(arr, 0, arr.size() - 1);
+    }
+}
+
+
+template <typename T>
+int partition(vector<T>& arr, int low, int high) {
+    int mid = low + (high - low) / 2;
+    swap(arr[mid], arr[high]);
+
+    T pivot = arr[high];
+    int i = (low - 1);
+    for (int j = low; j <= high - 1; j++) {
+        if (arr[j] < pivot) {
+            i++;
+            swap(arr[i], arr[j]);
+        }
+    }
+    swap(arr[i + 1], arr[high]);
+    return (i + 1);
+}
+
+template <typename T>
+void quickSort(vector<T>& arr, int low, int high) {
+    if (low < high) {
+        int pi = partition(arr, low, high);
+        quickSort(arr, low, pi - 1);
+        quickSort(arr, pi + 1, high);
+    }
+}
+
+template <typename T>
+void callQuickSort(vector<T>& arr) {
+    if (!arr.empty()) {
+        quickSort(arr, 0, arr.size() - 1);
+    }
+}
+
+
+template <typename T>
+void heapify(vector<T>& arr, int n, int i) {
+    int largest = i;
+    int left = 2 * i + 1;
+    int right = 2 * i + 2;
+
+    if (left < n && arr[left] > arr[largest]) largest = left;
+    if (right < n && arr[right] > arr[largest]) largest = right;
+
+    if (largest != i) {
+        swap(arr[i], arr[largest]);
+        heapify(arr, n, largest);
+    }
+}
+
+template <typename T>
+void heapSort(vector<T>& arr) {
+    int n = arr.size();
+    for (int i = n / 2 - 1; i >= 0; i--) heapify(arr, n, i);
+    for (int i = n - 1; i > 0; i--) {
+        swap(arr[0], arr[i]);
+        heapify(arr, i, 0);
+    }
+}
+
+
+
+template <typename T>
+long long sortAndTrackTime(vector<vector<T>>& arraysToSort, int choice) {
+    auto start = chrono::high_resolution_clock::now();
+
+    for (int i = 0; i < arraysToSort.size(); i++) {
+        switch (choice) {
+            case 1: bubbleSort(arraysToSort[i]); break;
+            case 2: selectionSort(arraysToSort[i]); break;
+            case 3: insertionSort(arraysToSort[i]); break;
+            case 4: callMergeSort(arraysToSort[i]); break;
+            case 5: callQuickSort(arraysToSort[i]); break;
+            case 6: heapSort(arraysToSort[i]); break;
+        }
+    }
+
+    auto end = chrono::high_resolution_clock::now();
+    auto duration = chrono::duration_cast<chrono::milliseconds>(end - start);
+
+    return duration.count();
+}
+
+
+
+template <typename T>
+void runProgramEngine(int numArrays, int arraySize) {
+   
+    vector<vector<T>> randomArrays;
+    for (int i = 0; i < numArrays; i++) {
+        randomArrays.push_back(generateRandomArray<T>(arraySize));
+    }
+
+    
+    vector<vector<T>> sortedArrays = randomArrays;
+    for (int i = 0; i < numArrays; i++) {
+        sort(sortedArrays[i].begin(), sortedArrays[i].end());
+    }
+
+    
+    vector<vector<T>> reversedArrays = sortedArrays;
+    for (int i = 0; i < numArrays; i++) {
+        reverse(reversedArrays[i].begin(), reversedArrays[i].end());
+    }
+
+    if (arraySize <= 50 && numArrays <= 10) {
+        cout << "\n--- Generated Arrays (Randomized Sample) ---" << endl;
+        for (int i = 0; i < numArrays; i++) {
+            cout << "Array " << i + 1 << ": ";
+            printArray(randomArrays[i]);
+        }
+    } else {
+        cout << "\n[Arrays are large. Skipping console print to save time.]" << endl;
+    }
+
+    int choice;
+    cout << "\nChoose a sorting algorithm:" << endl;
+    cout << "1. Bubble Sort" << endl;
+    cout << "2. Selection Sort" << endl;
+    cout << "3. Insertion Sort" << endl;
+    cout << "4. Merge Sort" << endl;
+    cout << "5. Quick Sort" << endl;
+    cout << "6. Heap Sort" << endl;
+    cout << "7. TEST ALL ALGORITHMS (Benchmark Table)" << endl;
+    cout << "Enter your choice (1-7): ";
+    cin >> choice;
+
+    if (choice < 1 || choice > 7) {
+        cout << "Invalid choice. Exiting." << endl;
+        return;
+    }
+
+    if (choice >= 1 && choice <= 6) {
+      
+        cout << "\n================================================================================" << endl;
+        cout << " RESULTS FOR: " << getAlgorithmName(choice) << endl;
+        cout << "================================================================================" << endl;
+        
+       
+        vector<vector<T>> copyRand = randomArrays; 
+        long long timeRand = sortAndTrackTime(copyRand, choice);
+
+        
+        vector<vector<T>> copySort = sortedArrays; 
+        long long timeSort = sortAndTrackTime(copySort, choice);
+
+        
+        vector<vector<T>> copyRev = reversedArrays; 
+        long long timeRev = sortAndTrackTime(copyRev, choice);
+
+        cout << "- Randomized Data: " << timeRand << " ms" << endl;
+        cout << "- Sorted Data:     " << timeSort << " ms" << endl;
+        cout << "- Reversed Data:   " << timeRev << " ms" << endl;
+        cout << "================================================================================" << endl;
+        
+       
+        if (arraySize <= 50 && numArrays <= 10) {
+            cout << "\n--- Sorted Arrays (from Randomized Base) ---" << endl;
+            for (int i = 0; i < numArrays; i++) {
+                cout << "Array " << i + 1 << ": ";
+                printArray(copyRand[i]);
+            }
+        }
+    } else if (choice == 7) {
+        
+        cout << "\n================================================================================" << endl;
+        cout << " BENCHMARK RESULTS: " << numArrays << " array(s) of size " << arraySize << endl;
+        cout << "================================================================================" << endl;
+        
+        cout << "| " << left << setw(18) << "Algorithm" 
+             << "| " << setw(18) << "Randomized (ms)" 
+             << "| " << setw(18) << "Sorted (ms)" 
+             << "| " << setw(18) << "Reversed (ms)" << " |" << endl;
+        cout << "--------------------------------------------------------------------------------" << endl;
+
+        for (int i = 1; i <= 6; i++) {
+           
+            vector<vector<T>> copyRand = randomArrays; 
+            long long timeRand = sortAndTrackTime(copyRand, i);
+
+            
+            vector<vector<T>> copySort = sortedArrays; 
+            long long timeSort = sortAndTrackTime(copySort, i);
+
+            
+            vector<vector<T>> copyRev = reversedArrays; 
+            long long timeRev = sortAndTrackTime(copyRev, i);
+
+            
+            cout << "| " << left << setw(18) << getAlgorithmName(i) 
+                 << "| " << setw(18) << timeRand 
+                 << "| " << setw(18) << timeSort 
+                 << "| " << setw(18) << timeRev << " |" << endl;
+        }
+        cout << "================================================================================" << endl;
+    }
+}
+
+
+
+int main() {
+    srand(time(0)); 
+
+    int numArrays, arraySize, typeChoice;
+
+    cout << "How many arrays would you like to generate? ";
+    cin >> numArrays;
+
+    cout << "What should be the size of each array? ";
+    cin >> arraySize;
+
+    cout << "What Data Type should the arrays hold? \n";
+    cout << "1. Integers\n";
+    cout << "2. Floats\n";
+    cout << "3. Strings\n";
+    cout << "Enter your choice (1-3): ";
+    cin >> typeChoice;
+
+    
+    switch(typeChoice) {
+        case 1:
+            runProgramEngine<int>(numArrays, arraySize);
+            break;
+        case 2:
+            runProgramEngine<float>(numArrays, arraySize);
+            break;
+        case 3:
+            runProgramEngine<string>(numArrays, arraySize);
+            break;
+        default:
+            cout << "Invalid data type choice. Exiting." << endl;
+            return 1;
+    }
+
+    return 0;
+}
